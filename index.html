@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>دفتر آمد و خرج</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vazirmatn/33.0.3/Vazirmatn-font-face.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12161d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#12161d;
+    --bg-elevated:#171c24;
+    --card:#1c222c;
+    --card-hover:#222939;
+    --border:#2a3240;
+    --gold:#d4a24c;
+    --gold-soft:rgba(212,162,76,.14);
+    --green:#3fb37f;
+    --green-soft:rgba(63,179,127,.14);
+    --red:#e1615b;
+    --red-soft:rgba(225,97,91,.14);
+    --text:#edeff3;
+    --text-muted:#8a93a3;
+    --text-faint:#4d5566;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #1a2130 0%, var(--bg) 55%);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; position:relative;}
+
+  /* Top bar */
+  .topbar{
+    padding:18px 20px 10px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .mark{
+    width:34px; height:34px; border-radius:10px;
+    background:linear-gradient(135deg, var(--gold), #a97a2e);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:#1a1408; font-size:15px;
+  }
+  .brand h1{font-size:16px; font-weight:700; letter-spacing:.2px;}
+  .brand span.tag{display:block; font-size:11px; color:var(--text-faint); font-weight:400; margin-top:1px;}
+
+  .tabs{
+    display:flex; gap:4px; background:var(--bg-elevated); border:1px solid var(--border);
+    border-radius:12px; padding:3px; margin:4px 20px 14px;
+  }
+  .tab{
+    flex:1; text-align:center; padding:9px 0; border-radius:9px; font-size:13px;
+    color:var(--text-muted); cursor:pointer; font-weight:600; transition:.15s;
+    user-select:none;
+  }
+  .tab.active{background:var(--card); color:var(--text); box-shadow:0 0 0 1px var(--border);}
+
+  .view{display:none; padding:0 20px 110px;}
+  .view.active{display:block;}
+
+  /* Summary card */
+  .summary{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 18px 6px;
+    margin-bottom:16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .summary::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(255,255,255,.02) 27px 28px);
+    pointer-events:none;
+  }
+  .summary-block{padding-bottom:14px;}
+  .summary-block + .summary-block{border-top:1px dashed var(--border); padding-top:14px;}
+  .summary-title{font-size:12.5px; color:var(--gold); font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+  .summary-title .dot{width:5px; height:5px; border-radius:50%; background:var(--gold);}
+  .summary-rows{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .srow{
+    background:var(--bg-elevated); border:1px solid var(--border); border-radius:12px;
+    padding:9px 10px;
+  }
+  .srow .lbl{font-size:11px; color:var(--text-muted); margin-bottom:3px;}
+  .srow .val{font-size:14.5px; font-weight:700; direction:ltr; text-align:right; unicode-bidi:plaintext;}
+  .srow.income .val{color:var(--green);}
+  .srow.expense .val{color:var(--red);}
+  .balance-row{
+    margin-top:8px; display:flex; align-items:center; justify-content:space-between;
+    background:var(--gold-soft); border:1px solid rgba(212,162,76,.35);
+    border-radius:12px; padding:10px 12px;
+  }
+  .balance-row .lbl{font-size:12px; color:var(--text-muted); font-weight:600;}
+  .balance-row .val{font-size:17px; font-weight:800; color:var(--gold);}
+
+  /* Action buttons */
+  .actions{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;}
+  .act-btn{
+    border:none; border-radius:16px; padding:20px 10px; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    font-family:inherit; font-weight:800; font-size:15px;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .act-btn:active{transform:scale(.96);}
+  .act-btn.income{background:linear-gradient(155deg, #2c8f66, #23724f); color:#eafff2; box-shadow:0 8px 20px -8px rgba(63,179,127,.55);}
+  .act-btn.expense{background:linear-gradient(155deg, #c94b45, #a53a35); color:#fff0ef; box-shadow:0 8px 20px -8px rgba(225,97,91,.55);}
+  .act-btn .icon{font-size:24px; line-height:1;}
+
+  /* List */
+  .list-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .list-header h2{font-size:14px; color:var(--text-muted); font-weight:700;}
+  .list-header .count{font-size:11.5px; color:var(--text-faint);}
+  .entry{
+    display:flex; align-items:center; gap:12px;
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:12px 14px; margin-bottom:8px; cursor:pointer;
+    transition:.12s;
+  }
+  .entry:active{background:var(--card-hover);}
+  .entry .badge{
+    width:8px; height:8px; border-radius:50%; flex-shrink:0;
+  }
+  .entry.income .badge{background:var(--green);}
+  .entry.expense .badge{background:var(--red);}
+  .entry .info{flex:1; min-width:0;}
+  .entry .desc{font-size:13.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .entry .time{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .entry .amount{font-weight:800; font-size:14.5px; direction:ltr;}
+  .entry.income .amount{color:var(--green);}
+  .entry.expense .amount{color:var(--red);}
+
+  .empty{
+    text-align:center; padding:36px 10px; color:var(--text-faint); font-size:13px;
+    border:1px dashed var(--border); border-radius:14px;
+  }
+  .empty .e-icon{font-size:26px; margin-bottom:8px; opacity:.6;}
+
+  /* Report view */
+  .report-hero{
+    background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+    padding:22px 20px; text-align:center; margin-bottom:16px;
+  }
+  .report-hero .month-name{font-size:13px; color:var(--gold); font-weight:700; margin-bottom:6px;}
+  .report-hero .balance{font-size:30px; font-weight:800; direction:ltr; unicode-bidi:plaintext;}
+  .report-hero .balance.neg{color:var(--red);}
+  .report-hero .balance.pos{color:var(--gold);}
+  .report-hero .sub{font-size:12px; color:var(--text-muted); margin-top:4px;}
+  .report-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
+  .rcard{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px;}
+  .rcard .lbl{font-size:11.5px; color:var(--text-muted); margin-bottom:6px;}
+  .rcard .val{font-size:17px; font-weight:800; direction:ltr;}
+  .rcard.income .val{color:var(--green);}
+  .rcard.expense .val{color:var(--red);}
+  .rcard .count{font-size:11px; color:var(--text-faint); margin-top:4px;}
+  .bars{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-top:6px;}
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .bar-row:last-child{margin-bottom:0;}
+  .bar-row .b-lbl{font-size:11.5px; color:var(--text-muted); width:38px; flex-shrink:0;}
+  .bar-track{flex:1; height:10px; background:var(--bg-elevated); border-radius:6px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:6px; transition:width .5s ease;}
+  .bar-fill.income{background:var(--green);}
+  .bar-fill.expense{background:var(--red);}
+
+  /* Modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,12,16,.6); backdrop-filter:blur(2px);
+    display:none; align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    width:100%; max-width:480px; background:var(--bg-elevated);
+    border-radius:22px 22px 0 0; padding:20px 20px 26px;
+    border:1px solid var(--border); border-bottom:none;
+    animation:up .22s ease;
+  }
+  @keyframes up{from{transform:translateY(20px); opacity:0;} to{transform:translateY(0); opacity:1;}}
+  .sheet-handle{width:38px; height:4px; background:var(--border); border-radius:3px; margin:0 auto 16px;}
+  .sheet-title{display:flex; align-items:center; gap:8px; font-size:15px; font-weight:800; margin-bottom:16px;}
+  .sheet-title .dot{width:9px; height:9px; border-radius:50%;}
+  .sheet-title.income .dot{background:var(--green);}
+  .sheet-title.expense .dot{background:var(--red);}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; color:var(--text-muted); margin-bottom:6px; font-weight:600;}
+  .field input, .field textarea{
+    width:100%; background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; color:var(--text); font-family:inherit; font-size:15px; outline:none;
+  }
+  .field input:focus, .field textarea:focus{border-color:var(--gold);}
+  .field textarea{resize:none; min-height:56px;}
+  .amount-wrap{position:relative;}
+  .amount-wrap input{padding-left:70px; direction:ltr; text-align:right; font-weight:700; font-size:17px;}
+  .amount-wrap .suffix{position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-faint); font-size:13px; pointer-events:none;}
+  .sheet-actions{display:flex; gap:10px; margin-top:6px;}
+  .btn{
+    flex:1; border:none; border-radius:12px; padding:14px; font-family:inherit;
+    font-weight:800; font-size:14.5px; cursor:pointer; transition:.12s;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary.income{background:var(--green); color:#08201441;}
+  .btn-primary.income{background:var(--green); color:#0c2419;}
+  .btn-primary.expense{background:var(--red); color:#2a0d0b;}
+  .btn-ghost{background:var(--card); color:var(--text-muted); border:1px solid var(--border); flex:0 0 auto; padding:14px 18px;}
+  .btn-danger{background:var(--red-soft); color:var(--red); border:1px solid rgba(225,97,91,.4); flex:0 0 auto; padding:14px 18px;}
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--card); border:1px solid var(--border); color:var(--text);
+    padding:11px 20px; border-radius:12px; font-size:13px; opacity:0; pointer-events:none;
+    transition:.25s; z-index:80; box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  ::-webkit-scrollbar{display:none;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">؋</div>
+      <div>
+        <h1>دفتر آمد و خرج</h1>
+        <span class="tag" id="todayJalaliLabel">—</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="home">خانه</div>
+    <div class="tab" data-view="report">گزارش ماهانه</div>
+  </div>
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="view-home">
+
+    <div class="summary">
+      <div class="summary-block">
+        <div class="summary-title"><span class="dot"></span>امروز</div>
+        <div class="summary-rows">
+          <div class="srow income"><div class="lbl">درآمد</div><div class="val" id="todayIncome">۰ افغانی</div></div>
+          <div class="srow expense"><div class="lbl">خرج</div><div class="val" id="todayExpense">۰ افغانی</div></div>
+        </div>
+        <div class="balance-row"><div class="lbl">مانده امروز</div><div class="val" id="todayBalance">۰ افغانی</div></div>
+      </div>
+      <div class="summary-block">
+        <div class="summary-title"><span class="dot"></span>این ماه</div>
+        <div class="summary-rows">
+          <div class="srow income"><div class="lbl">درآمد</div><div class="val" id="monthIncome">۰ افغانی</div></div>
+          <div class="srow expense"><div class="lbl">خرج</div><div class="val" id="monthExpense">۰ افغانی</div></div>
+        </div>
+        <div class="balance-row"><div class="lbl">سود / مانده</div><div class="val" id="monthBalance">۰ افغانی</div></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn income" id="btnOpenIncome"><span class="icon">🟢</span>آمد</button>
+      <button class="act-btn expense" id="btnOpenExpense"><span class="icon">🔴</span>خرج</button>
+    </div>
+
+    <div class="list-header">
+      <h2>لیست امروز</h2>
+      <span class="count" id="todayCount"></span>
+    </div>
+    <div id="todayList"></div>
+
+  </div>
+
+  <!-- REPORT VIEW -->
+  <div class="view" id="view-report">
+    <div class="report-hero">
+      <div class="month-name" id="reportMonthName">—</div>
+      <div class="balance" id="reportBalance">۰ افغانی</div>
+      <div class="sub">مانده این ماه</div>
+    </div>
+    <div class="report-grid">
+      <div class="rcard income">
+        <div class="lbl">درآمد این ماه</div>
+        <div class="val" id="reportIncome">۰ افغانی</div>
+        <div class="count" id="reportIncomeCount"></div>
+      </div>
+      <div class="rcard expense">
+        <div class="lbl">خرج این ماه</div>
+        <div class="val" id="reportExpense">۰ افغانی</div>
+        <div class="count" id="reportExpenseCount"></div>
+      </div>
+    </div>
+    <div class="bars">
+      <div class="bar-row">
+        <div class="b-lbl" style="color:var(--green)">آمد</div>
+        <div class="bar-track"><div class="bar-fill income" id="barIncome" style="width:0%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="b-lbl" style="color:var(--red)">خرج</div>
+        <div class="bar-track"><div class="bar-fill expense" id="barExpense" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Entry Sheet -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="sheetTitle"><span class="dot"></span><span id="sheetTitleText">ثبت درآمد</span></div>
+    <div class="field">
+      <label>مبلغ</label>
+      <div class="amount-wrap">
+        <input type="tel" inputmode="numeric" id="fAmount" placeholder="۰">
+        <span class="suffix">افغانی</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>توضیحات</label>
+      <textarea id="fDesc" placeholder="مثلاً تعمیر آیفون 11"></textarea>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="btnCancel">انصراف</button>
+      <button class="btn btn-danger" id="btnDelete" style="display:none;">حذف</button>
+      <button class="btn btn-primary" id="btnSave">ثبت</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Jalali calendar helpers (jalaali-js algorithm) ---------- */
+  function div(a,b){return ~~(a/b);}
+  function mod(a,b){return a - ~~(a/b)*b;}
+  function jalCal(jy){
+    var breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+    var bl=breaks.length, gy=jy+621, leapJ=-14, jp=breaks[0], jm,jump,leap,n,i;
+    for(i=1;i<bl;i+=1){
+      jm=breaks[i]; jump=jm-jp;
+      if(jy<jm) break;
+      leapJ=leapJ+div(jump,33)*8+div(mod(jump,33),4);
+      jp=jm;
+    }
+    n=jy-jp;
+    leapJ=leapJ+div(n,33)*8+div(mod(n,33)+3,4);
+    if(mod(jump,33)===4 && jump-n===4) leapJ+=1;
+    var leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150;
+    var march=20+leapJ-leapG;
+    if(jump-n<6) n=n-jump+div(jump,33)*33;
+    leap=mod(mod(n+1,33)-1,4);
+    if(leap===-1) leap=4;
+    return {leap:leap, gy:gy, march:march};
+  }
+  function g2d(gy,gm,gd){
+    var d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;
+    d=d-div(div(gy+100100+div(gm-8,6),100)*3,4)+752;
+    return d;
+  }
+  function d2g(jdn){
+    var j,i,gd,gm,gy;
+    j=4*jdn+139361631;
+    j=j+div(div(4*jdn+183187720,146097)*3,4)*4-3908;
+    i=div(mod(j,1461),4)*5+308;
+    gd=div(mod(i,153),5)+1;
+    gm=mod(div(i,153),12)+1;
+    gy=div(j,1461)-100100+div(8-gm,6);
+    return {gy:gy,gm:gm,gd:gd};
+  }
+  function d2j(jdn){
+    var gy=d2g(jdn).gy, jy=gy-621, r=jalCal(jy), jdn1f=g2d(gy,3,r.march), jd,jm,k;
+    k=jdn-jdn1f;
+    if(k>=0){
+      if(k<=185){ jm=1+div(k,31); jd=mod(k,31)+1; return {jy:jy,jm:jm,jd:jd}; }
+      else k-=186;
+    } else { jy-=1; k+=179; if(r.leap===1) k+=1; }
+    jm=7+div(k,30); jd=mod(k,30)+1;
+    return {jy:jy,jm:jm,jd:jd};
+  }
+  function toJalaali(gy,gm,gd){ return d2j(g2d(gy,gm,gd)); }
+
+  var jMonths=["حمل","ثور","جوزا","سرطان","اسد","سنبله","میزان","عقرب","قوس","جدی","دلو","حوت"];
+  var jWeekdays=["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"];
+
+  function localISODate(d){
+    d=d||new Date();
+    var y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return y+'-'+m+'-'+day;
+  }
+  function jalaaliOf(isoDate){
+    var parts=isoDate.split('-').map(Number);
+    return toJalaali(parts[0], parts[1], parts[2]);
+  }
+
+  /* ---------- Number formatting ---------- */
+  function fmt(n){
+    n = Math.round(n||0);
+    return n.toLocaleString('fa-IR') + ' افغانی';
+  }
+  function toEnglishDigits(str){
+    var fa='۰۱۲۳۴۵۶۷۸۹', ar='٠١٢٣٤٥٦٧٨٩';
+    return String(str).replace(/[۰-۹]/g, function(c){return fa.indexOf(c);})
+                       .replace(/[٠-٩]/g, function(c){return ar.indexOf(c);});
+  }
+  function parseAmount(str){
+    var cleaned = toEnglishDigits(str).replace(/[^\d.]/g,'');
+    var n = parseFloat(cleaned);
+    return isNaN(n) ? 0 : n;
+  }
+
+  /* ---------- Storage (device-local, persists on the phone) ---------- */
+  var entries = [];
+  var STORE_KEY = 'ledger:entries';
+
+  async function loadEntries(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      entries = raw ? JSON.parse(raw) : [];
+    }catch(e){
+      entries = [];
+    }
+  }
+  async function saveEntries(){
+    try{
+      localStorage.setItem(STORE_KEY, JSON.stringify(entries));
+    }catch(e){
+      showToast('ذخیره‌سازی ناموفق بود');
+    }
+  }
+
+  /* ---------- Toast ---------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+
+  /* ---------- Tabs ---------- */
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(x){x.classList.remove('active');});
+      t.classList.add('active');
+      document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+      document.getElementById('view-'+t.dataset.view).classList.add('active');
+      if(t.dataset.view==='report') renderReport();
+    });
+  });
+
+  /* ---------- Header date label ---------- */
+  function renderHeaderDate(){
+    var today = new Date();
+    var j = toJalaali(today.getFullYear(), today.getMonth()+1, today.getDate());
+    var wd = jWeekdays[today.getDay()];
+    document.getElementById('todayJalaliLabel').textContent =
+      wd + '، ' + j.jd.toLocaleString('fa-IR') + ' ' + jMonths[j.jm-1] + ' ' + j.jy.toLocaleString('fa-IR');
+  }
+
+  /* ---------- Sheet (modal) ---------- */
+  var overlay = document.getElementById('overlay');
+  var sheetTitleEl = document.getElementById('sheetTitle');
+  var sheetTitleText = document.getElementById('sheetTitleText');
+  var fAmount = document.getElementById('fAmount');
+  var fDesc = document.getElementById('fDesc');
+  var btnSave = document.getElementById('btnSave');
+  var btnDelete = document.getElementById('btnDelete');
+  var btnCancel = document.getElementById('btnCancel');
+
+  var sheetMode = 'add'; // add | edit
+  var sheetType = 'income'; // income | expense
+  var editingId = null;
+
+  function openSheet(type, editEntry){
+    sheetType = type;
+    sheetMode = editEntry ? 'edit' : 'add';
+    editingId = editEntry ? editEntry.id : null;
+
+    sheetTitleEl.className = 'sheet-title ' + type;
+    sheetTitleText.textContent = (type==='income' ? 'ثبت درآمد' : 'ثبت خرج') + (editEntry ? ' — ویرایش' : '');
+    fAmount.value = editEntry ? editEntry.amount.toLocaleString('fa-IR') : '';
+    fDesc.value = editEntry ? editEntry.desc : '';
+    fDesc.placeholder = type==='income' ? 'مثلاً تعمیر آیفون 11' : 'مثلاً کرایه موتر، نان چاشت، خرید قطعه';
+
+    btnSave.className = 'btn btn-primary ' + type;
+    btnSave.textContent = type==='income' ? 'ثبت درآمد' : 'ثبت خرج';
+    btnDelete.style.display = editEntry ? 'block' : 'none';
+
+    overlay.classList.add('open');
+    setTimeout(function(){ fAmount.focus(); }, 200);
+  }
+  function closeSheet(){
+    overlay.classList.remove('open');
+  }
+
+  document.getElementById('btnOpenIncome').addEventListener('click', function(){ openSheet('income', null); });
+  document.getElementById('btnOpenExpense').addEventListener('click', function(){ openSheet('expense', null); });
+  btnCancel.addEventListener('click', closeSheet);
+  overlay.addEventListener('click', function(e){ if(e.target===overlay) closeSheet(); });
+
+  btnSave.addEventListener('click', async function(){
+    var amount = parseAmount(fAmount.value);
+    var desc = fDesc.value.trim();
+    if(amount<=0){ showToast('لطفاً مبلغ را وارد کنید'); fAmount.focus(); return; }
+    if(!desc){ showToast('لطفاً توضیحات را وارد کنید'); fDesc.focus(); return; }
+
+    if(sheetMode==='edit'){
+      var e = entries.find(function(x){return x.id===editingId;});
+      if(e){ e.amount=amount; e.desc=desc; }
+      showToast('ویرایش شد');
+    } else {
+      entries.unshift({
+        id: 'e' + Date.now() + Math.random().toString(36).slice(2,7),
+        type: sheetType,
+        amount: amount,
+        desc: desc,
+        gDate: localISODate(),
+        ts: Date.now()
+      });
+      showToast(sheetType==='income' ? 'درآمد ثبت شد' : 'خرج ثبت شد');
+    }
+    await saveEntries();
+    closeSheet();
+    renderAll();
+  });
+
+  btnDelete.addEventListener('click', async function(){
+    if(!editingId) return;
+    entries = entries.filter(function(x){return x.id!==editingId;});
+    await saveEntries();
+    closeSheet();
+    showToast('حذف شد');
+    renderAll();
+  });
+
+  /* ---------- Rendering ---------- */
+  function todaysEntries(){
+    var today = localISODate();
+    return entries.filter(function(e){return e.gDate===today;});
+  }
+  function thisMonthEntries(){
+    var today = new Date();
+    var tj = toJalaali(today.getFullYear(), today.getMonth()+1, today.getDate());
+    return entries.filter(function(e){
+      var j = jalaaliOf(e.gDate);
+      return j.jy===tj.jy && j.jm===tj.jm;
+    });
+  }
+  function sumBy(list, type){
+    return list.filter(function(e){return e.type===type;}).reduce(function(a,e){return a+e.amount;},0);
+  }
+
+  function renderHome(){
+    var today = todaysEntries();
+    var month = thisMonthEntries();
+
+    var ti = sumBy(today,'income'), te = sumBy(today,'expense');
+    var mi = sumBy(month,'income'), me = sumBy(month,'expense');
+
+    document.getElementById('todayIncome').textContent = fmt(ti);
+    document.getElementById('todayExpense').textContent = fmt(te);
+    document.getElementById('todayBalance').textContent = fmt(ti-te);
+    document.getElementById('monthIncome').textContent = fmt(mi);
+    document.getElementById('monthExpense').textContent = fmt(me);
+    document.getElementById('monthBalance').textContent = fmt(mi-me);
+
+    var list = document.getElementById('todayList');
+    var countEl = document.getElementById('todayCount');
+    countEl.textContent = today.length ? (today.length.toLocaleString('fa-IR') + ' مورد') : '';
+
+    if(!today.length){
+      list.innerHTML = '<div class="empty"><div class="e-icon">🗒️</div>هنوز چیزی برای امروز ثبت نشده</div>';
+      return;
+    }
+    var sorted = today.slice().sort(function(a,b){return b.ts-a.ts;});
+    list.innerHTML = sorted.map(function(e){
+      var time = new Date(e.ts).toLocaleTimeString('fa-IR', {hour:'2-digit', minute:'2-digit'});
+      return '<div class="entry '+e.type+'" data-id="'+e.id+'">'+
+        '<div class="badge"></div>'+
+        '<div class="info"><div class="desc">'+escapeHtml(e.desc)+'</div><div class="time">'+time+'</div></div>'+
+        '<div class="amount">'+(e.type==='income'?'+':'−')+e.amount.toLocaleString('fa-IR')+'</div>'+
+        '</div>';
+    }).join('');
+
+    list.querySelectorAll('.entry').forEach(function(el){
+      el.addEventListener('click', function(){
+        var id = el.dataset.id;
+        var e = entries.find(function(x){return x.id===id;});
+        if(e) openSheet(e.type, e);
+      });
+    });
+  }
+
+  function escapeHtml(s){
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function renderReport(){
+    var month = thisMonthEntries();
+    var mi = sumBy(month,'income'), me = sumBy(month,'expense');
+    var incomeCount = month.filter(function(e){return e.type==='income';}).length;
+    var expenseCount = month.filter(function(e){return e.type==='expense';}).length;
+    var balance = mi-me;
+
+    var today = new Date();
+    var tj = toJalaali(today.getFullYear(), today.getMonth()+1, today.getDate());
+    document.getElementById('reportMonthName').textContent = jMonths[tj.jm-1] + ' ' + tj.jy.toLocaleString('fa-IR');
+
+    var balEl = document.getElementById('reportBalance');
+    balEl.textContent = fmt(balance);
+    balEl.className = 'balance ' + (balance<0 ? 'neg' : 'pos');
+
+    document.getElementById('reportIncome').textContent = fmt(mi);
+    document.getElementById('reportExpense').textContent = fmt(me);
+    document.getElementById('reportIncomeCount').textContent = 'تعداد: ' + incomeCount.toLocaleString('fa-IR');
+    document.getElementById('reportExpenseCount').textContent = 'تعداد: ' + expenseCount.toLocaleString('fa-IR');
+
+    var max = Math.max(mi, me, 1);
+    document.getElementById('barIncome').style.width = (mi/max*100) + '%';
+    document.getElementById('barExpense').style.width = (me/max*100) + '%';
+  }
+
+  function renderAll(){
+    renderHome();
+    renderReport();
+  }
+
+  /* ---------- Init ---------- */
+  async function init(){
+    renderHeaderDate();
+    await loadEntries();
+    renderAll();
+  }
+  init();
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
